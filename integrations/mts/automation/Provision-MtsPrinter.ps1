@@ -115,11 +115,15 @@ try {
           $downloaded = $false
           for ($attempt=1; $attempt -le 3; $attempt++) {
             # Retry the same partial file when the server supports HTTP Range. No redirects or TLS bypass.
-            $args = @('--silent','--show-error','--fail','--proto','=https','--connect-timeout','30','--max-time','600','--max-filesize','1073741824','--output',$zip)
+            $args = @('--disable','--silent','--show-error','--fail','--proto','=https','--connect-timeout','30','--max-time','600','--max-filesize','1073741824','--output',$zip)
             if (Test-Path -LiteralPath $zip -PathType Leaf) { $args += @('--continue-at','-') }
             $args += @('--',$PackageUrl)
-            & $curl @args 2>$null | Out-Null
-            $curlCode = $LASTEXITCODE
+            $savedPreference = $ErrorActionPreference
+            try {
+              $ErrorActionPreference = 'Continue'
+              & $curl @args 2>$null | Out-Null
+              $curlCode = $LASTEXITCODE
+            } finally { $ErrorActionPreference = $savedPreference }
             if ($curlCode -eq 0) { $downloaded = $true; break }
             Record ('Package transfer attempt ' + $attempt + ' failed with curl exit ' + $curlCode + '.')
             if ($curlCode -in @(33,36) -and (Test-Path -LiteralPath $zip)) { Remove-Item -LiteralPath $zip -Force }

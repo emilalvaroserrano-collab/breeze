@@ -80,6 +80,20 @@ describe('useThisComputer', () => {
     expect(offline.result.current.lastCheckIn).toBe('2026-12-06T09:00:00.000Z');
   });
 
+  it('shows server-confirmed assignments only and never caches tenant names offline', async () => {
+    mockDevice(LOCAL, () => ({ organizationName: 'MTS Test', siteName: 'Test Site' }));
+    const first = renderHook(() => useThisComputer());
+    await waitFor(() => expect(first.result.current.organizationName).toBe('MTS Test'));
+    expect(first.result.current.siteName).toBe('Test Site');
+    expect(localStorage.getItem(THIS_COMPUTER_CACHE_KEY)).not.toContain('MTS Test');
+    first.unmount();
+    mockDevice(LOCAL, 'offline');
+    const offline = renderHook(() => useThisComputer());
+    await waitFor(() => expect(offline.result.current.local?.name).toBe(LOCAL.name));
+    expect(offline.result.current.organizationName).toBeNull();
+    expect(offline.result.current.siteName).toBeNull();
+  });
+
   it('local values win over the server', async () => {
     mockDevice({ ...LOCAL, serial: 'C02XK0AAJGH5', model: 'MacBookPro18,3' }, () => ({
       status: 'online',
