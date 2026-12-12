@@ -25,6 +25,7 @@ import { db } from '../db';
 import { scripts } from '../db/schema';
 import { clearedScriptSecurityAcknowledgementColumns } from './scriptSecurityAcknowledgement';
 import { cutScriptVersion } from './scriptVersions';
+import { MTS_PRINTER_SCRIPT } from './mtsPrinterScript';
 
 export type SystemLibraryScriptDefinition = {
   name: string;
@@ -624,6 +625,7 @@ export const SYSTEM_LIBRARY_SCRIPTS: SystemLibraryScriptDefinition[] = [
     timeoutSeconds: 300,
     runAs: 'system',
   },
+  MTS_PRINTER_SCRIPT,
 ];
 
 /**
