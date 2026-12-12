@@ -14,9 +14,10 @@ const isMacOS =
  * The MSP logo from the synced bytes (a local `blob:` URL, never a remote
  * one), else the first letter of the partner name, else of the app name.
  */
-export function ShellLogo() {
+export function ShellLogo({ nameOverride }: { nameOverride?: string } = {}) {
   const { identity, logoUrl } = useShellIdentity();
-  const name = productName(useUiContext());
+  const ctx = useUiContext();
+  const name = ctx.branding.displayName ?? nameOverride ?? productName(ctx);
   const logo = identity && logoUrl && logoUrl.startsWith('blob:') ? logoUrl : null;
   const initial = [...(identity?.partnerName ?? name).trim()][0]?.toLocaleUpperCase() ?? '';
   return (
@@ -27,13 +28,14 @@ export function ShellLogo() {
 }
 
 /** The window's title row: logo, app name, drag region and (not on macOS) the window buttons. */
-export function ShellTitlebar() {
+export function ShellTitlebar({ nameOverride }: { nameOverride?: string } = {}) {
   const t = useT();
-  const name = productName(useUiContext());
+  const ctx = useUiContext();
+  const name = ctx.branding.displayName ?? nameOverride ?? productName(ctx);
   return (
     <div className={`ws-shell-titlebar${isMacOS ? ' ws-shell-titlebar-macos' : ''}`} data-tauri-drag-region>
       {isMacOS && <div className="helper-traffic-light-spacer" />}
-      <ShellLogo />
+      <ShellLogo nameOverride={nameOverride} />
       <span className="ws-shell-name truncate" title={name}>
         {name}
       </span>
@@ -76,16 +78,18 @@ export function ShellHeader({
   value,
   onSelect,
   band,
+  nameOverride,
 }: {
   tabs: { key: string; label: string; badge?: { count: number; label: string } }[];
   value: string;
   onSelect: (key: string) => void;
   band?: ReactNode;
+  nameOverride?: string;
 }) {
   const bandStyle = useBandStyle();
   return (
     <header className="ws-shell-header" data-testid="shell-header">
-      <ShellTitlebar />
+      <ShellTitlebar nameOverride={nameOverride} />
       <nav className="ws-shell-tabs">
         <SegmentedControl options={tabs} value={value} onChange={onSelect} />
       </nav>

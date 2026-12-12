@@ -206,7 +206,7 @@ it('the header shows the logo, the app name and the tabs the same way on every t
     expect(look()).toEqual(home);
     expect(screen.queryByTestId('home-band')).not.toBeInTheDocument();
     expect(within(header()).getByTestId('shell-logo')).toBeInTheDocument();
-    expect(within(header()).getByText('Breeze Assist')).toBeInTheDocument();
+    expect(within(header()).getByText('MTS Agent')).toBeInTheDocument();
     expect(within(header()).getByRole('tablist')).toBeInTheDocument();
   }
   fireEvent.click(tab('Home'));

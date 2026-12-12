@@ -1,0 +1,46 @@
+/* MTS home dashboard. Scoped to the main helper; consent and remote-session
+   surfaces continue to use upstream security styling. */
+.mts-dashboard {
+  --mts-blue: #1764d5;
+  --mts-text: var(--ws-ink);
+  display: flex; flex-direction: column; gap: 12px;
+  margin: 16px var(--ws-shell-gutter) 0;
+  color: var(--mts-text);
+  font-family: "Segoe UI Variable", "Segoe UI", var(--ws-font);
+}
+.mts-overview-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mts-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .11em; color: var(--ws-text-secondary); }
+.mts-overview-heading h1 { font-size: 23px; font-weight: 650; letter-spacing: -.035em; line-height: 1.25; }
+.mts-connection { display: inline-flex; gap: 6px; align-items: center; font-size: 11px; color: var(--ws-text-secondary); }
+.mts-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ws-text-secondary); }
+.mts-dot-ready { background: var(--ws-success); box-shadow: 0 0 0 3px var(--ws-success-soft); }
+.mts-hero { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; padding: 17px; border-radius: 14px; background: linear-gradient(125deg, #e8f1ff, #f8fbff 75%); color: #172f50; border: 1px solid #d8e5f8; }
+.mts-hero-icon { display: grid; place-items: center; width: 52px; height: 52px; color: var(--mts-blue); background: #fff; border: 1px solid #d9e8fd; border-radius: 13px; }
+.mts-hero-copy h2 { font-size: 16px; font-weight: 650; line-height: 1.35; }
+.mts-hero-copy p { font-size: 12px; color: #435c7b; margin-top: 3px; }
+.mts-primary { grid-column: 1 / -1; min-height: 40px; background: var(--mts-blue); color: white; border: 1px solid transparent; border-radius: 8px; font-weight: 600; font-size: 13px; padding: 9px 12px; }
+.mts-primary:hover:not(:disabled) { background: #1053b8; }
+.mts-primary:disabled { opacity: .65; cursor: default; }
+.mts-primary:focus-visible { outline: 2px solid var(--mts-blue); outline-offset: 3px; }
+.mts-hero > .mts-hint { grid-column: 1 / -1; color: #435c7b; }
+.mts-activity { background: var(--ws-surface); border: 1px solid var(--ws-border-subtle); border-radius: 12px; padding: 14px; box-shadow: var(--ws-shadow-1); min-width: 0; }
+.mts-activity-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+.mts-activity-head h2 { font-size: 14px; font-weight: 650; }
+.mts-tag { font-size: 10px; color: var(--ws-text-secondary); border: 1px solid var(--ws-border); padding: 2px 7px; border-radius: 5px; white-space: nowrap; }
+.mts-hint, .mts-attribution { color: var(--ws-text-secondary); font-size: 11px; line-height: 1.5; }
+.mts-attribution { text-align: right; }
+.mts-loading { display: flex; align-items: center; gap: 9px; font-size: 12px; color: var(--ws-text-secondary); }
+.mts-findings { list-style: none; padding: 0; margin: 8px 0 0; }
+.mts-findings li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: start; gap: 9px; padding: 9px 0; border-top: 1px solid var(--ws-border-subtle); }
+.mts-findings strong { font-size: 12px; font-weight: 600; }
+.mts-findings p { color: var(--ws-text-secondary); font-size: 11px; overflow-wrap: anywhere; }
+.mts-finding-label { font-size: 10px; color: var(--ws-text-secondary); }
+.mts-marker { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ws-raised); color: var(--ws-text-secondary); font-weight: 700; }
+.mts-marker-observed { color: var(--ws-success); background: var(--ws-success-soft); }
+.mts-marker-review { color: var(--ws-warning); background: var(--ws-warning-soft); }
+.mts-finding-error { color: var(--ws-danger); font-size: 12px; }
+:root[data-theme='dark'] .mts-dashboard { --mts-blue: #2165cc; }
+:root[data-theme='dark'] .mts-hero { background: linear-gradient(125deg, #20395c, #172638); border-color: #324b69; color: #f0f5ff; }
+:root[data-theme='dark'] .mts-hero-copy p, :root[data-theme='dark'] .mts-hero > .mts-hint { color: #bed0e8; }
+:root[data-theme='dark'] .mts-hero-icon { background: #182b45; color: #94beff; border-color: #324b69; }
+@media (forced-colors: active) { .mts-hero, .mts-hero-icon, .mts-primary, .mts-marker { background: Canvas; color: CanvasText; border: 1px solid ButtonText; } .mts-hero-copy p, .mts-hero > .mts-hint { color: CanvasText; } .mts-dot { border: 1px solid CanvasText; } }

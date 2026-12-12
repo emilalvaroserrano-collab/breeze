@@ -188,6 +188,7 @@ export default function AppShell() {
           ) : (
           <div className="helper-shell bg-ws-canvas">
             <ShellHeader
+              nameOverride="MTS Agent"
               tabs={options}
               value={current}
               onSelect={(key) => go(key as ShellView)}

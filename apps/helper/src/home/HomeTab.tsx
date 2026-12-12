@@ -9,6 +9,7 @@ import { useWelcome } from '../welcome/Welcome';
 import { ActionTile, TileIcons } from './ActionTile';
 import { ComputerCard } from './ComputerCard';
 import { ContactCard } from '../computer/ContactCard';
+import { MtsDiagnostics } from './MtsDiagnostics';
 
 /**
  * Home (spec §3.1): what this is and whose it is. The band (greeting and the
@@ -45,6 +46,7 @@ export function HomeTab() {
 
   return (
     <div className="ws-home" data-testid="home-tab">
+      <MtsDiagnostics />
       <div className="ws-home-grid">
         <div className="ws-home-tiles">
           {caps.assistant !== 'off' && (

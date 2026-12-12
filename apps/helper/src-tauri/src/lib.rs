@@ -2375,7 +2375,7 @@ pub fn run() {
                 tauri::WebviewUrl::App("index.html".into()),
             )
             .title(main_window_title())
-            .inner_size(920.0, 640.0)
+            .inner_size(580.0, 700.0)
             .min_inner_size(360.0, 520.0)
             .resizable(true)
             // The window loads the app itself and nothing else; a drop or a
