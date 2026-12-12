@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { useCapabilities } from '../shell/capabilities';
+import { useShellNav } from '../shell/nav';
+import { useRequestsStore } from '../requests/requestsStore';
 import { invoke } from '@tauri-apps/api/core';
 import { useChatStore } from '../stores/chatStore';
 import type { ThisComputer } from '../computer/useThisComputer';
@@ -30,6 +33,8 @@ export function summarizeComputer(facts: ThisComputer): Finding[] {
 
 export function MtsDiagnostics() {
   const connection = useChatStore((s) => s.connectionState);
+  const caps = useCapabilities();
+  const { go } = useShellNav();
   const [state, setState] = useState<ScanState>('idle');
   const [report, setReport] = useState<Report | null>(null);
   const native = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -47,6 +52,17 @@ export function MtsDiagnostics() {
     } catch {
       setState('error');
     }
+  }
+
+  function prepareSupportRequest() {
+    if (!report || caps.requests !== 'on') return;
+    const requests = useRequestsStore.getState();
+    const observed = report.findings.map((f) => f.label + ': ' + f.detail + ' (' + f.state + ')').join('\n');
+    const draft = 'MTS diagnostic snapshot (' + report.at + ')\n' + observed + '\nPlease investigate the reported issue. No remediation has been attempted.';
+    const previous = requests.draft.text.trim();
+    requests.setDraft({ text: previous ? previous + '\n\n' + draft : draft });
+    requests.show({ kind: 'form' });
+    go('requests');
   }
 
   return (
@@ -96,6 +112,8 @@ export function MtsDiagnostics() {
               </li>
             ))}
           </ul>
+          {caps.requests === 'on' && <button type="button" className="mts-secondary" onClick={prepareSupportRequest}>Prepare support request</button>}
+          {caps.requests === 'on' && <p className="mts-hint">Review the diagnostic details before sending. Nothing is submitted automatically.</p>}
         </>}
       </div>
       <p className="mts-attribution">MTS Agent · Built on Breeze (AGPL-3.0)</p>

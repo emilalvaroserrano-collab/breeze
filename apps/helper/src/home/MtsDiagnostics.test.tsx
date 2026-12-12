@@ -6,6 +6,8 @@ import { MtsDiagnostics, summarizeComputer } from './MtsDiagnostics';
 import type { ThisComputer } from '../computer/useThisComputer';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
+vi.mock('../shell/capabilities', () => ({ useCapabilities: () => ({ requests: 'off' }) }));
+vi.mock('../shell/nav', () => ({ useShellNav: () => ({ go: vi.fn() }) }));
 vi.mock('../stores/chatStore', () => ({
   useChatStore: (select: (s: { connectionState: string }) => unknown) => select({ connectionState: 'connected' }),
 }));

@@ -42,6 +42,8 @@ export function ComputerCard() {
         </div>
       )}
       <dl className="ws-kv">
+        {facts.organizationName && <><dt>Organization</dt><dd>{facts.organizationName}</dd></>}
+        {facts.siteName && <><dt>Facility</dt><dd>{facts.siteName}</dd></>}
         {signedIn && (
           <>
             <dt>{t('home.computer.signedIn')}</dt>

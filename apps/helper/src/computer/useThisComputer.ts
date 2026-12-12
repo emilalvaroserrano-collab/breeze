@@ -36,6 +36,8 @@ export interface ThisComputerState {
   serial: string | null;
   model: string | null;
   lastCheckIn: string | null;
+  organizationName: string | null;
+  siteName: string | null;
   /** The server answered just now. */
   online: boolean;
   loading: boolean;
@@ -55,6 +57,8 @@ interface LastKnown {
 interface ServerFacts extends LastKnown {
   hostname: string | null;
   system: string | null;
+  organizationName: string | null;
+  siteName: string | null;
 }
 
 const EMPTY_LAST_KNOWN: LastKnown = { serial: null, model: null, lastCheckIn: null };
@@ -155,6 +159,9 @@ export function useThisComputer(): ThisComputerState {
   }, []);
 
   useEffect(() => {
+    setServer(null);
+    setOnline(false);
+    setServerDone(!agentConfig);
     if (!agentConfig) return;
     let live = true;
     const url = `${agentConfig.api_url.replace(/\/$/, '')}/api/v1/helper/device-info`;
@@ -168,6 +175,8 @@ export function useThisComputer(): ThisComputerState {
           serial: text(data.serialNumber, 100),
           model: text(data.model),
           lastCheckIn: text(data.lastSeenAt, 64),
+          organizationName: text(data.organizationName),
+          siteName: text(data.siteName),
         };
         if (!live) return;
         setServer(facts);
@@ -203,6 +212,8 @@ export function useThisComputer(): ThisComputerState {
     serial: local?.serial ?? server?.serial ?? lastKnown.serial,
     model: local?.model ?? server?.model ?? lastKnown.model,
     lastCheckIn: server?.lastCheckIn ?? lastKnown.lastCheckIn,
+    organizationName: online ? server?.organizationName ?? null : null,
+    siteName: online ? server?.siteName ?? null : null,
     online,
     loading: !localDone && !serverDone,
     failed: localDone && serverDone && !local && !server,

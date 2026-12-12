@@ -10,6 +10,7 @@ import { ActionTile, TileIcons } from './ActionTile';
 import { ComputerCard } from './ComputerCard';
 import { ContactCard } from '../computer/ContactCard';
 import { MtsDiagnostics } from './MtsDiagnostics';
+import { MtsWorkflows } from './MtsWorkflows';
 
 /**
  * Home (spec §3.1): what this is and whose it is. The band (greeting and the
@@ -47,6 +48,7 @@ export function HomeTab() {
   return (
     <div className="ws-home" data-testid="home-tab">
       <MtsDiagnostics />
+      <MtsWorkflows />
       <div className="ws-home-grid">
         <div className="ws-home-tiles">
           {caps.assistant !== 'off' && (

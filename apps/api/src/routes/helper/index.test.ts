@@ -87,7 +87,9 @@ vi.mock('../../db/schema', () => ({
   organizations: {
     id: 'organizations.id',
     partnerId: 'organizations.partnerId',
+    name: 'organizations.name',
   },
+  sites: { id: 'sites.id', orgId: 'sites.orgId', name: 'sites.name' },
 }));
 
 vi.mock('drizzle-orm', () => ({
@@ -1923,9 +1925,12 @@ describe('GET /helper/device-info', () => {
         serialNumber: '5CG1234XYZ',
         model: 'HP EliteBook 840 G9',
         manufacturer: 'HP',
+        organizationName: 'MTS Test',
+        siteName: 'Test Site',
       }]),
     });
     const leftJoin = vi.fn().mockReturnValue({ where });
+    leftJoin.mockReturnValue({ leftJoin, where });
     vi.mocked(db.select).mockReturnValueOnce({ from: vi.fn().mockReturnValue({ leftJoin }) } as never);
 
     const res = await app.request('/helper/device-info?deviceId=device-2', {
@@ -1934,25 +1939,26 @@ describe('GET /helper/device-info', () => {
 
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toMatchObject({ serialNumber: '5CG1234XYZ', model: 'HP EliteBook 840 G9', manufacturer: 'HP', hostname: 'host-1' });
+    expect(body).toMatchObject({ serialNumber: '5CG1234XYZ', model: 'HP EliteBook 840 G9', manufacturer: 'HP', hostname: 'host-1', organizationName: 'MTS Test', siteName: 'Test Site' });
     // Joined on the device row, and scoped to the authenticated device only.
     expect(leftJoin).toHaveBeenCalledWith(expect.anything(), { eq: ['deviceHardware.deviceId', 'devices.id'] });
+    expect(leftJoin).toHaveBeenCalledWith(expect.anything(), { eq: ['organizations.id', 'devices.orgId'] });
+    expect(leftJoin).toHaveBeenCalledWith(expect.anything(), { and: [{ eq: ['sites.id', 'devices.siteId'] }, { eq: ['sites.orgId', 'devices.orgId'] }] });
     expect(where).toHaveBeenCalledWith({ eq: ['devices.id', 'device-1'] });
   });
 
   it('device-info reports null hardware fields when no inventory has arrived', async () => {
     mockHelperAuthDevice();
+    const where = vi.fn().mockReturnValue({
+      limit: vi.fn().mockResolvedValue([{
+        hostname: 'host-1', displayName: null, osType: 'linux', osVersion: '6.8', status: 'online',
+        lastSeenAt: null, agentVersion: '1.0.0', serialNumber: null, model: null, manufacturer: null,
+      }]),
+    });
+    const leftJoin = vi.fn();
+    leftJoin.mockReturnValue({ leftJoin, where });
     vi.mocked(db.select).mockReturnValueOnce({
-      from: vi.fn().mockReturnValue({
-        leftJoin: vi.fn().mockReturnValue({
-          where: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([{
-              hostname: 'host-1', displayName: null, osType: 'linux', osVersion: '6.8', status: 'online',
-              lastSeenAt: null, agentVersion: '1.0.0', serialNumber: null, model: null, manufacturer: null,
-            }]),
-          }),
-        }),
-      }),
+      from: vi.fn().mockReturnValue({ leftJoin }),
     } as never);
 
     const res = await app.request('/helper/device-info', { headers: { Authorization: 'Bearer brz_agent_token' } });
@@ -1960,6 +1966,8 @@ describe('GET /helper/device-info', () => {
     expect(body.serialNumber).toBeNull();
     expect(body.model).toBeNull();
     expect(body.manufacturer).toBeNull();
+    expect(body.organizationName).toBeNull();
+    expect(body.siteName).toBeNull();
   });
 });
 

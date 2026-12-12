@@ -13,7 +13,7 @@ import { z } from 'zod';
 import { streamSSE } from 'hono/streaming';
 import { eq, and, desc, sql, asc } from 'drizzle-orm';
 import { db, runOutsideDbContext, withDbAccessContext, withSystemDbAccessContext, withDbTransaction } from '../../db';
-import { aiSessions, aiMessages, deviceHardware, devices } from '../../db/schema';
+import { aiSessions, aiMessages, deviceHardware, devices, organizations, sites } from '../../db/schema';
 import { streamingSessionManager } from '../../services/streamingSessionManager';
 import { createProposeRequestTool } from '../../services/assistRequests/proposeTool';
 import { buildHelperSystemPrompt } from '../../services/helperAiAgent';
@@ -677,9 +677,13 @@ helperRoutes.get('/device-info', async (c) => {
       serialNumber: deviceHardware.serialNumber,
       model: deviceHardware.model,
       manufacturer: deviceHardware.manufacturer,
+      organizationName: organizations.name,
+      siteName: sites.name,
     })
     .from(devices)
     .leftJoin(deviceHardware, eq(deviceHardware.deviceId, devices.id))
+    .leftJoin(organizations, eq(organizations.id, devices.orgId))
+    .leftJoin(sites, and(eq(sites.id, devices.siteId), eq(sites.orgId, devices.orgId)))
     .where(eq(devices.id, device.id))
     .limit(1);
 
@@ -698,6 +702,8 @@ helperRoutes.get('/device-info', async (c) => {
     serialNumber: row.serialNumber ?? null,
     model: row.model ?? null,
     manufacturer: row.manufacturer ?? null,
+    organizationName: row.organizationName ?? null,
+    siteName: row.siteName ?? null,
   });
 });
 
