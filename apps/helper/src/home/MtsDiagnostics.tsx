@@ -55,7 +55,7 @@ export function MtsDiagnostics() {
   }
 
   function prepareSupportRequest() {
-    if (!report || caps.requests !== 'on') return;
+    if (!report || !connected || caps.requests !== 'on') return;
     const requests = useRequestsStore.getState();
     const observed = report.findings.map((f) => f.label + ': ' + f.detail + ' (' + f.state + ')').join('\n');
     const draft = 'MTS diagnostic snapshot (' + report.at + ')\n' + observed + '\nPlease investigate the reported issue. No remediation has been attempted.';
@@ -112,7 +112,7 @@ export function MtsDiagnostics() {
               </li>
             ))}
           </ul>
-          {caps.requests === 'on' && <button type="button" className="mts-secondary" onClick={prepareSupportRequest}>Prepare support request</button>}
+          {connected && caps.requests === 'on' && <button type="button" className="mts-secondary" onClick={prepareSupportRequest}>Prepare support request</button>}
           {caps.requests === 'on' && <p className="mts-hint">Review the diagnostic details before sending. Nothing is submitted automatically.</p>}
         </>}
       </div>

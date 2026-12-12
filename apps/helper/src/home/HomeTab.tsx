@@ -47,7 +47,7 @@ export function HomeTab() {
 
   return (
     <div className="ws-home" data-testid="home-tab">
-      <MtsDiagnostics />
+      {caps.computer && <MtsDiagnostics />}
       <MtsWorkflows />
       <div className="ws-home-grid">
         <div className="ws-home-tiles">

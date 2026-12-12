@@ -38,9 +38,46 @@ type ZendeskTicket = {
   priority?: string;
   assignee_id?: number;
   organization_id?: number;
+  external_id?: string;
   created_at?: string;
   updated_at?: string;
 };
+
+/** Only trusted server-side callers with an approved organization mapping may
+ * use these methods. No endpoint may supply Zendesk credentials or IDs directly. */
+export interface MtsIncidentCreate {
+  incidentId: string;
+  organizationId: string;
+  requesterId: string;
+  groupId: string;
+  subject: string;
+  internalNote: string;
+}
+export interface MtsIncidentNote {
+  incidentId: string;
+  organizationId: string;
+  ticketId: string;
+  internalNote: string;
+}
+const MTS_INCIDENT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function mtsExternalId(incidentId: string): string {
+  if (!MTS_INCIDENT_UUID.test(incidentId)) throw new Error('Invalid MTS incident ID');
+  return 'mts-incident:' + incidentId.toLowerCase();
+}
+function mtsZendeskId(value: string): number {
+  const n = Number(value);
+  if (!/^[1-9][0-9]*$/.test(value) || !Number.isSafeInteger(n)) throw new Error('Invalid Zendesk record ID');
+  return n;
+}
+function mtsText(value: string, max: number): string {
+  if (typeof value !== 'string' || !value.trim() || value.length > max || value.includes('\u0000')) throw new Error('Invalid MTS ticket text');
+  return value.trim();
+}
+function assertMtsTicket(ticket: ZendeskTicket, organizationId: number, externalId: string, ticketId?: number): void {
+  if (!ticket || !Number.isSafeInteger(ticket.id) || ticket.id <= 0 ||
+      ticket.organization_id !== organizationId || ticket.external_id !== externalId ||
+      (ticketId !== undefined && ticket.id !== ticketId)) throw new Error('Zendesk ticket identity mismatch; reconcile manually');
+}
 
 export class ZendeskProvider implements PSAProvider {
   private credentials: ZendeskCredentials;
@@ -62,8 +99,8 @@ export class ZendeskProvider implements PSAProvider {
     return `Basic ${auth}`;
   }
 
-  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
-    return this.requestUrl<T>(method, `${this.baseUrl}${path}`, body);
+  private async request<T>(method: string, path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
+    return this.requestUrl<T>(method, `${this.baseUrl}${path}`, body, idempotencyKey);
   }
 
   /**
@@ -72,20 +109,21 @@ export class ZendeskProvider implements PSAProvider {
    * `pinCursorToBase` — this method attaches the connection's credentials, so a
    * raw upstream-supplied URL here would leak them off-origin.
    */
-  private async requestUrl<T>(method: string, url: string, body?: unknown): Promise<T> {
+  private async requestUrl<T>(method: string, url: string, body?: unknown, idempotencyKey?: string): Promise<T> {
     const response = await psaFetch(url, {
       method,
       headers: {
         'Authorization': this.getAuthHeader(),
         'Accept': 'application/json',
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {})
       },
       body: body ? JSON.stringify(body) : undefined
     });
 
     if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`Zendesk API error (${response.status}): ${error}`);
+      // Raw upstream bodies can echo diagnostics or credential material.
+      throw new Error(`Zendesk API error (${response.status})`);
     }
 
     if (response.status === 204) {
@@ -215,6 +253,61 @@ export class ZendeskProvider implements PSAProvider {
     );
 
     return this.toTicket(response.ticket);
+  }
+
+  /**
+   * Creates an internal incident note under an explicitly approved org,
+   * requester and group. The caller owns durable correlation and authorization.
+   * Zendesk's idempotency key expires after two hours. Never blindly retry an
+   * unknown outcome outside that window; reconcile the external_id first.
+   * Repeat requests within the window must use the same body.
+   */
+  async createMtsIncident(input: MtsIncidentCreate): Promise<PSATicket> {
+    const externalId = mtsExternalId(input.incidentId);
+    const organizationId = mtsZendeskId(input.organizationId);
+    const body = {
+      ticket: {
+        subject: mtsText(input.subject, 200),
+        comment: { body: mtsText(input.internalNote, 12000), public: false },
+        organization_id: organizationId,
+        requester_id: mtsZendeskId(input.requesterId),
+        group_id: mtsZendeskId(input.groupId),
+        external_id: externalId,
+        status: 'open',
+        tags: ['mts_automation']
+      }
+    };
+    const response = await this.request<{ ticket: ZendeskTicket }>('POST', '/api/v2/tickets.json', body, externalId);
+    assertMtsTicket(response.ticket, organizationId, externalId);
+    return this.toTicket(response.ticket);
+  }
+
+  /**
+   * Adds an internal note only; never silently closes or reopens a human-owned
+   * incident. Validate correlation and organization using a fresh GET. The
+   * safe_update guard refuses concurrent edits; a lost response is reconciled
+   * by the caller, not retried here.
+   */
+  async appendMtsIncidentNote(input: MtsIncidentNote): Promise<PSATicket> {
+    const id = mtsZendeskId(input.ticketId);
+    const org = mtsZendeskId(input.organizationId);
+    const externalId = mtsExternalId(input.incidentId);
+    const note = mtsText(input.internalNote, 12000);
+    const path = '/api/v2/tickets/' + id + '.json';
+    const current = (await this.request<{ ticket: ZendeskTicket }>('GET', path)).ticket;
+    assertMtsTicket(current, org, externalId, id);
+    if (current.status === 'closed' || !current.updated_at || !Number.isFinite(Date.parse(current.updated_at))) {
+      throw new Error('Zendesk ticket cannot be updated safely; manual review required');
+    }
+    const result = await this.request<{ ticket: ZendeskTicket }>('PUT', path, {
+      ticket: {
+        comment: { body: note, public: false },
+        safe_update: true,
+        updated_stamp: current.updated_at
+      }
+    });
+    assertMtsTicket(result.ticket, org, externalId, id);
+    return this.toTicket(result.ticket);
   }
 
   async syncTickets(): Promise<PSATicket[]> {

@@ -26,6 +26,7 @@ import { scripts } from '../db/schema';
 import { clearedScriptSecurityAcknowledgementColumns } from './scriptSecurityAcknowledgement';
 import { cutScriptVersion } from './scriptVersions';
 import { MTS_PRINTER_SCRIPT } from './mtsPrinterScript';
+import { MTS_WINDOWS_AUDIT_SCRIPT } from './mtsWindowsAuditScript';
 
 export type SystemLibraryScriptDefinition = {
   name: string;
@@ -626,6 +627,7 @@ export const SYSTEM_LIBRARY_SCRIPTS: SystemLibraryScriptDefinition[] = [
     runAs: 'system',
   },
   MTS_PRINTER_SCRIPT,
+  MTS_WINDOWS_AUDIT_SCRIPT,
 ];
 
 /**
